@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CartFlow – Közös Bevásárlólista</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary mb-4">
+  <div class="container">
+    <span class="navbar-brand fw-bold">CartFlow</span>
+    <div id="userBar" class="d-none text-white">
+      <span class="me-3">Bejelentkezve: <strong id="currentUsername"></strong></span>
+      <button class="btn btn-outline-light btn-sm" onclick="logout()">Kilépés</button>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <div id="alertBox" class="alert alert-danger d-none"></div>
+
+  <!-- AUTH SECTION -->
+  <div id="authSection" class="row justify-content-center">
+    <div class="col-md-5">
+      <div class="card shadow-sm">
+        <div class="card-body">
+          <h4 class="card-title mb-3">Belépés / Regisztráció</h4>
+          <div class="mb-3">
+            <label class="form-label">Felhasználónév</label>
+            <input type="text" id="authUser" class="form-control" placeholder="pl. david">
+          </div>
+          <div class="mb-3">
+            <label class="form-label">Jelszó</label>
+            <input type="password" id="authPass" class="form-control" placeholder="min. 4 karakter">
+          </div>
+          <div class="d-flex gap-2">
+            <button id="loginBtn" class="btn btn-primary w-50" onclick="login()">Belépés</button>
+            <button id="registerBtn" class="btn btn-outline-secondary w-50" onclick="register()">Regisztráció</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APP SECTION -->
+  <div id="appSection" class="row d-none">
+    <div class="col-md-4 mb-3">
+      <div class="card shadow-sm">
+        <div class="card-header fw-bold">Bevásárlólistáim</div>
+        <div class="card-body">
+          <div class="input-group mb-3">
+            <input type="text" id="newListName" class="form-control" placeholder="Új lista neve...">
+            <button id="createListBtn" class="btn btn-success" onclick="createList()">+</button>
+          </div>
+          <div id="listsContainer" class="list-group"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-md-8">
+      <div id="noListSelected" class="alert alert-info">Válassz ki egy listát bal oldalon, vagy hozz létre egy újat!</div>
+
+      <div id="listDetailCard" class="card shadow-sm d-none">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <div>
+            <h5 id="activeListTitle" class="mb-0 d-inline"></h5>
+            <span id="activeListBadge" class="badge ms-2"></span>
+          </div>
+          <button id="archiveBtn" class="btn btn-warning btn-sm" onclick="archiveActiveList()">Archiválás</button>
+        </div>
+
+        <div class="card-body">
+          <div class="mb-3 d-flex align-items-center gap-2 flex-wrap">
+            <small class="text-muted">Tulajdonos: <strong id="listOwnerName"></strong> | Tagok: <span id="listMembersNames"></span></small>
+            <div id="addMemberBox" class="input-group input-group-sm ms-auto" style="max-width: 250px;">
+              <input type="text" id="memberUsername" class="form-control" placeholder="Tag felhasználóneve">
+              <button class="btn btn-outline-primary" onclick="addMember()">+ Tag</button>
+            </div>
+          </div>
+
+          <form id="addItemForm" class="row g-2 mb-4" onsubmit="addItem(event)">
+            <div class="col-md-3">
+              <input type="text" id="itemName" class="form-control" placeholder="Termék (pl. Tej)" required>
+            </div>
+            <div class="col-md-2">
+              <input type="number" step="0.01" id="itemQty" class="form-control" placeholder="Menny." value="1" required>
+            </div>
+            <div class="col-md-2">
+              <select id="itemUnit" class="form-select">
+                <option value="db">db</option>
+                <option value="liter">liter</option>
+                <option value="kg">kg</option>
+                <option value="csomag">csomag</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <select id="itemCategory" class="form-select">
+                <option value="Tejtermék">Tejtermék</option>
+                <option value="Pékáru">Pékáru</option>
+                <option value="Zöldség">Zöldség</option>
+                <option value="Egyéb">Egyéb</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <input type="number" id="itemPrice" class="form-control" placeholder="Egységár (Ft)" value="0">
+            </div>
+            <div class="col-md-1">
+              <button id="addItemBtn" type="submit" class="btn btn-primary w-100">+</button>
+            </div>
+          </form>
+
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <strong>Tételek</strong>
+            <select id="categoryFilter" class="form-select form-select-sm" style="width: 180px;" onchange="renderActiveList()">
+              <option value="ALL">Minden kategória</option>
+              <option value="Tejtermék">Tejtermék</option>
+              <option value="Pékáru">Pékáru</option>
+              <option value="Zöldség">Zöldség</option>
+              <option value="Egyéb">Egyéb</option>
+            </select>
+          </div>
+
+          <ul id="itemsContainer" class="list-group mb-3"></ul>
+
+          <div class="text-end fw-bold fs-5">
+            Hátralévő becsült összeg: <span id="remainingTotal">0</span> Ft
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let authHeader = null;
+  let currentUser = null;
+  let lists = [];
+  let activeListId = null;
+
+  function showError(msg) {
+    const box = document.getElementById('alertBox');
+    box.textContent = msg;
+    box.classList.remove('d-none');
+    setTimeout(() => box.classList.add('d-none'), 4000);
+  }
+
+  async function api(url, options = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (authHeader) headers['Authorization'] = authHeader;
+    const res = await fetch(url, { ...options, headers });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || `Hiba (${res.status})`);
+    }
+    return res.status === 204 ? null : res.json();
+  }
+
+  async function register() {
+    try {
+      const username = document.getElementById('authUser').value.trim();
+      const password = document.getElementById('authPass').value;
+      await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
+      await login();
+    } catch (e) { showError(e.message); }
+  }
+
+  async function login() {
+    try {
+      const username = document.getElementById('authUser').value.trim();
+      const password = document.getElementById('authPass').value;
+      authHeader = 'Basic ' + btoa(username + ':' + password);
+      const me = await api('/api/auth/me');
+      currentUser = me.username;
+      document.getElementById('currentUsername').textContent = currentUser;
+      document.getElementById('authSection').classList.add('d-none');
+      document.getElementById('appSection').classList.remove('d-none');
+      document.getElementById('userBar').classList.remove('d-none');
+      await loadLists();
+    } catch (e) {
+      authHeader = null;
+      showError('Sikertelen belépés!');
+    }
+  }
+
+  function logout() {
+    authHeader = null;
+    currentUser = null;
+    activeListId = null;
+    document.getElementById('authSection').classList.remove('d-none');
+    document.getElementById('appSection').classList.add('d-none');
+    document.getElementById('userBar').classList.add('d-none');
+  }
+
+  async function loadLists() {
+    lists = await api('/api/lists');
+    const container = document.getElementById('listsContainer');
+    container.innerHTML = '';
+    lists.forEach(l => {
+      const btn = document.createElement('button');
+      btn.className = `list-group-item list-group-item-action d-flex justify-content-between align-items-center ${l.id === activeListId ? 'active' : ''}`;
+      btn.innerHTML = `<span>${l.name}</span><span class="badge ${l.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${l.status}</span>`;
+      btn.onclick = () => { activeListId = l.id; loadLists(); };
+      container.appendChild(btn);
+    });
+    renderActiveList();
+  }
+
+  async function createList() {
+    try {
+      const name = document.getElementById('newListName').value;
+      const created = await api('/api/lists', { method: 'POST', body: JSON.stringify({ name }) });
+      document.getElementById('newListName').value = '';
+      activeListId = created.id;
+      await loadLists();
+    } catch (e) { showError(e.message); }
+  }
+
+  function renderActiveList() {
+    const list = lists.find(l => l.id === activeListId);
+    if (!list) {
+      document.getElementById('noListSelected').classList.remove('d-none');
+      document.getElementById('listDetailCard').classList.add('d-none');
+      return;
+    }
+    document.getElementById('noListSelected').classList.add('d-none');
+    document.getElementById('listDetailCard').classList.remove('d-none');
+
+    document.getElementById('activeListTitle').textContent = list.name;
+    const badge = document.getElementById('activeListBadge');
+    badge.textContent = list.status;
+    badge.className = `badge ms-2 ${list.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary'}`;
+
+    document.getElementById('listOwnerName').textContent = list.owner.username;
+    document.getElementById('listMembersNames').textContent = list.members.map(m => m.username).join(', ') || 'nincs';
+
+    const isOwner = list.owner.username === currentUser;
+    const isActive = list.status === 'ACTIVE';
+    document.getElementById('archiveBtn').classList.toggle('d-none', !isOwner || !isActive);
+    document.getElementById('addMemberBox').classList.toggle('d-none', !isOwner || !isActive);
+    document.getElementById('addItemForm').classList.toggle('d-none', !isActive);
+
+    const filter = document.getElementById('categoryFilter').value;
+    const container = document.getElementById('itemsContainer');
+    container.innerHTML = '';
+
+    list.items
+            .filter(i => filter === 'ALL' || i.category === filter)
+            .forEach(item => {
+              const li = document.createElement('li');
+              li.className = 'list-group-item d-flex justify-content-between align-items-center';
+              li.innerHTML = `
+                    <div>
+                        <input type="checkbox" class="form-check-input me-2" ${item.purchased ? 'checked' : ''} ${!isActive ? 'disabled' : ''} onchange="toggleItem(${item.id})">
+                        <span class="${item.purchased ? 'text-decoration-line-through text-muted' : 'fw-semibold'}">${item.name}</span>
+                        <span class="badge bg-info text-dark ms-2">${item.category}</span>
+                        <small class="text-muted ms-2">${item.quantity} ${item.unit} (${item.estimatedPrice} Ft/${item.unit})</small>
+                    </div>
+                    ${isActive ? `<button class="btn btn-outline-danger btn-sm" onclick="deleteItem(${item.id})">X</button>` : ''}
+                `;
+              container.appendChild(li);
+            });
+
+    document.getElementById('remainingTotal').textContent = Number(list.remainingEstimatedTotal).toLocaleString('hu-HU');
+  }
+
+  async function addMember() {
+    try {
+      const username = document.getElementById('memberUsername').value.trim();
+      await api(`/api/lists/${activeListId}/members`, { method: 'POST', body: JSON.stringify({ username }) });
+      document.getElementById('memberUsername').value = '';
+      await loadLists();
+    } catch (e) { showError(e.message); }
+  }
+
+  async function archiveActiveList() {
+    try {
+      await api(`/api/lists/${activeListId}/archive`, { method: 'PATCH' });
+      await loadLists();
+    } catch (e) { showError(e.message); }
+  }
+
+  async function addItem(e) {
+    e.preventDefault();
+    try {
+      const body = {
+        name: document.getElementById('itemName').value,
+        quantity: parseFloat(document.getElementById('itemQty').value),
+        unit: document.getElementById('itemUnit').value,
+        category: document.getElementById('itemCategory').value,
+        estimatedPrice: parseFloat(document.getElementById('itemPrice').value || 0)
+      };
+      await api(`/api/lists/${activeListId}/items`, { method: 'POST', body: JSON.stringify(body) });
+      document.getElementById('itemName').value = '';
+      await loadLists();
+    } catch (e) { showError(e.message); }
+  }
+
+  async function toggleItem(itemId) {
+    try {
+      await api(`/api/lists/${activeListId}/items/${itemId}/toggle`, { method: 'PATCH' });
+      await loadLists();
+    } catch (e) { showError(e.message); }
+  }
+
+  async function deleteItem(itemId) {
+    try {
+      await api(`/api/lists/${activeListId}/items/${itemId}`, { method: 'DELETE' });
+      await loadLists();
+    } catch (e) { showError(e.message); }
+  }
+</script>
+</body>
+</html>

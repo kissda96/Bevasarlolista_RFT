@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: cartflow
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/cartflow}
+    username: ${SPRING_DATASOURCE_USERNAME:cartflow}
+    password: ${SPRING_DATASOURCE_PASSWORD:cartflow_secret}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
