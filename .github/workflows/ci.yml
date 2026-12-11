@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Repository checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Java 21 beállítása
         uses: actions/setup-java@v4
@@ -49,7 +49,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Repository checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Ismert sérülékenységek vizsgálata
         uses: actions/dependency-review-action@v4
@@ -65,7 +65,7 @@ jobs:
       security-events: write
     steps:
       - name: Repository checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Java 21 beállítása
         uses: actions/setup-java@v4
@@ -92,7 +92,7 @@ jobs:
       security-events: write
     steps:
       - name: Repository checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Trivy biztonsági vizsgálat
         uses: aquasecurity/trivy-action@v0.36.0
