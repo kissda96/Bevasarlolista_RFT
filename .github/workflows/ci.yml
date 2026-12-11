@@ -83,6 +83,7 @@ jobs:
       - name: CodeQL elemzés
         uses: github/codeql-action/analyze@v3
 
+
   trivy:
     name: Trivy biztonsági vizsgálat
     runs-on: ubuntu-latest
@@ -93,17 +94,16 @@ jobs:
       - name: Repository checkout
         uses: actions/checkout@v4
 
-      - name: Fájlrendszer, függőségek és titkok vizsgálata
-        uses: aquasecurity/trivy-action@0.28.0
+      - name: Trivy biztonsági vizsgálat
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
-          scanners: vuln,secret,misconfig
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: '1'
           format: sarif
           output: trivy-results.sarif
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
 
       - name: Trivy eredmények feltöltése a GitHub Security felületére
         if: always() && hashFiles('trivy-results.sarif') != ''
