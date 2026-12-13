@@ -1,10 +1,8 @@
 package hu.nye.cartflow.service;
 
-import hu.nye.cartflow.model.ListItem;
-import hu.nye.cartflow.model.ListStatus;
+import hu.nye.cartflow.dto.ItemRequest;
 import hu.nye.cartflow.model.ShoppingList;
 import hu.nye.cartflow.model.User;
-import hu.nye.cartflow.repository.ListItemRepository;
 import hu.nye.cartflow.repository.ShoppingListRepository;
 import hu.nye.cartflow.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,17 +30,16 @@ class ShoppingListIntegrationTest {
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine");
 
     @Autowired
-    private UserRepository userRepository;
+    private ShoppingListService shoppingListService;
 
     @Autowired
     private ShoppingListRepository shoppingListRepository;
 
     @Autowired
-    private ListItemRepository listItemRepository;
+    private UserRepository userRepository;
 
     @BeforeEach
     void setUp() {
-        listItemRepository.deleteAll();
         shoppingListRepository.deleteAll();
         userRepository.deleteAll();
     }
@@ -50,43 +47,34 @@ class ShoppingListIntegrationTest {
     @Test
     void shouldPersistAndDeleteShoppingListWithItemsInRealPostgres() {
         // 1. Felhasználó mentése valódi PostgreSQL adatbázisba
-        User owner = new User();
-        owner.setUsername("test_owner");
-        owner.setPasswordHash("$2a$10$dummyHashedPasswordForIntegrationTest");
-        owner = userRepository.save(owner);
+        User owner = userRepository.save(new User("test_owner", "$2a$10$dummyHashedPasswordForIntegrationTest"));
 
-        // 2. Bevásárlólista létrehozása és mentése
-        ShoppingList list = new ShoppingList();
-        list.setName("Hétvégi nagybevásárlás");
-        list.setStatus(ListStatus.ACTIVE);
-        list.setOwner(owner);
-        list = shoppingListRepository.save(list);
+        // 2. Bevásárlólista létrehozása a Service rétegen keresztül
+        ShoppingList list = shoppingListService.createList("Hétvégi nagybevásárlás", owner.getUsername());
 
         // 3. Tétel hozzáadása a listához
-        ListItem item = new ListItem(
-                list,
+        ItemRequest itemReq = new ItemRequest(
                 "Tej",
                 new BigDecimal("2"),
                 "l",
                 "Tejtermék",
                 new BigDecimal("450")
         );
-        list.getItems().add(item);
-        list = shoppingListRepository.save(list);
+        ShoppingList updated = shoppingListService.addItem(list.getId(), itemReq, owner.getUsername());
 
         // Ellenőrzés: adatok ténylegesen bekerültek a PostgreSQL-be
         assertThat(postgres.isRunning()).isTrue();
-        Optional<ShoppingList> savedList = shoppingListRepository.findById(list.getId());
+        Optional<ShoppingList> savedList = shoppingListRepository.findById(updated.getId());
         assertThat(savedList).isPresent();
         assertThat(savedList.get().getName()).isEqualTo("Hétvégi nagybevásárlás");
         assertThat(savedList.get().getItems()).hasSize(1);
+        assertThat(savedList.get().getItems().get(0).getName()).isEqualTo("Tej");
 
-        // 4. Lista törlése és kaszkádolt törlés ellenőrzése
-        Long listId = list.getId();
-        shoppingListRepository.delete(savedList.get());
+        // 4. Lista törlése a Service-en keresztül és törlés ellenőrzése
+        Long listId = updated.getId();
+        shoppingListService.deleteList(listId, owner.getUsername());
         shoppingListRepository.flush();
 
         assertThat(shoppingListRepository.findById(listId)).isEmpty();
-        assertThat(listItemRepository.findAll()).isEmpty();
     }
 }

@@ -61,6 +61,13 @@ public class ShoppingListService {
     }
 
     @Transactional
+    public void deleteList(Long listId, String requesterUsername) {
+        ShoppingList list = getList(listId);
+        verifyOwner(list, requesterUsername);
+        listRepository.delete(list);
+    }
+
+    @Transactional
     public ShoppingList addItem(Long listId, ItemRequest req, String requesterUsername) {
         ShoppingList list = getList(listId);
         verifyMemberOrOwner(list, requesterUsername);

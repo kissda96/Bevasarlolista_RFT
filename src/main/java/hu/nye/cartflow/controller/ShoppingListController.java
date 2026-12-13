@@ -43,6 +43,12 @@ public class ShoppingListController {
         return service.archiveList(listId, principal.getName());
     }
 
+    @DeleteMapping("/{listId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteList(@PathVariable Long listId, Principal principal) {
+        service.deleteList(listId, principal.getName());
+    }
+
     @PostMapping("/{listId}/items")
     @ResponseStatus(HttpStatus.CREATED)
     public ShoppingList addItem(@PathVariable Long listId, @Valid @RequestBody ItemRequest req, Principal principal) {
