@@ -88,6 +88,12 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- Testcontainers integrációs tesztekhez -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-testcontainers</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- Testcontainers 2.x -->
         <dependency>
             <groupId>org.testcontainers</groupId>
