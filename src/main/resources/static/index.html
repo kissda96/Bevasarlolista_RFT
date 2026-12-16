@@ -21,24 +21,24 @@
 <div class="container">
   <div id="alertBox" class="alert alert-danger d-none"></div>
 
-  <!-- AUTH SECTION -->
+  <!-- LOGIN SECTION -->
   <div id="authSection" class="row justify-content-center">
     <div class="col-md-5">
       <div class="card shadow-sm">
         <div class="card-body">
-          <h4 class="card-title mb-3">Belépés / Regisztráció</h4>
-          <div class="mb-3">
-            <label class="form-label">Felhasználónév</label>
-            <input type="text" id="authUser" class="form-control" placeholder="pl. david">
-          </div>
-          <div class="mb-3">
-            <label class="form-label">Jelszó</label>
-            <input type="password" id="authPass" class="form-control" placeholder="min. 4 karakter">
-          </div>
-          <div class="d-flex gap-2">
-            <button id="loginBtn" class="btn btn-primary w-50" onclick="login()">Belépés</button>
-            <button id="registerBtn" class="btn btn-outline-secondary w-50" onclick="register()">Regisztráció</button>
-          </div>
+          <h4 class="card-title mb-3">Bejelentkezés</h4>
+          <form id="loginForm" onsubmit="login(event)">
+            <div class="mb-3">
+              <label for="authUser" class="form-label">Felhasználónév</label>
+              <input type="text" id="authUser" class="form-control" placeholder="pl. david" autocomplete="username" required>
+            </div>
+            <div class="mb-3">
+              <label for="authPass" class="form-label">Jelszó</label>
+              <input type="password" id="authPass" class="form-control" placeholder="Jelszó" autocomplete="current-password" required>
+            </div>
+            <button id="loginBtn" type="submit" class="btn btn-primary w-100">Belépés</button>
+          </form>
+          <p class="text-center mt-3 mb-0">Még nincs fiókod? <a id="registerLink" href="/register.html">Regisztráció</a></p>
         </div>
       </div>
     </div>
@@ -157,16 +157,8 @@
     return res.status === 204 ? null : res.json();
   }
 
-  async function register() {
-    try {
-      const username = document.getElementById('authUser').value.trim();
-      const password = document.getElementById('authPass').value;
-      await api('/api/auth/register', { method: 'POST', body: JSON.stringify({ username, password }) });
-      await login();
-    } catch (e) { showError(e.message); }
-  }
-
-  async function login() {
+  async function login(event) {
+    if (event) event.preventDefault();
     try {
       const username = document.getElementById('authUser').value.trim();
       const password = document.getElementById('authPass').value;
@@ -198,13 +190,42 @@
     const container = document.getElementById('listsContainer');
     container.innerHTML = '';
     lists.forEach(l => {
-      const btn = document.createElement('button');
-      btn.className = `list-group-item list-group-item-action d-flex justify-content-between align-items-center ${l.id === activeListId ? 'active' : ''}`;
-      btn.innerHTML = `<span>${l.name}</span><span class="badge ${l.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary'}">${l.status}</span>`;
-      btn.onclick = () => { activeListId = l.id; loadLists(); };
-      container.appendChild(btn);
+      const row = document.createElement('div');
+      row.className = 'list-group-item d-flex align-items-center gap-2';
+
+      const selectBtn = document.createElement('button');
+      selectBtn.type = 'button';
+      selectBtn.className = `btn flex-grow-1 text-start d-flex justify-content-between align-items-center ${l.id === activeListId ? 'btn-primary' : 'btn-outline-secondary'}`;
+      const name = document.createElement('span');
+      name.textContent = l.name;
+      const status = document.createElement('span');
+      status.className = `badge ${l.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary'}`;
+      status.textContent = l.status;
+      selectBtn.append(name, status);
+      selectBtn.addEventListener('click', () => { activeListId = l.id; loadLists(); });
+      row.appendChild(selectBtn);
+
+      if (l.owner.username === currentUser) {
+        const deleteBtn = document.createElement('button');
+        deleteBtn.type = 'button';
+        deleteBtn.className = 'btn btn-outline-danger btn-sm';
+        deleteBtn.textContent = 'Törlés';
+        deleteBtn.setAttribute('aria-label', `${l.name} lista törlése`);
+        deleteBtn.addEventListener('click', () => deleteList(l.id, l.name));
+        row.appendChild(deleteBtn);
+      }
+      container.appendChild(row);
     });
     renderActiveList();
+  }
+
+  async function deleteList(listId, listName) {
+    if (!window.confirm(`Biztosan törlöd a(z) "${listName}" bevásárlólistát? A művelet nem vonható vissza.`)) return;
+    try {
+      await api(`/api/lists/${listId}`, { method: 'DELETE' });
+      if (activeListId === listId) activeListId = null;
+      await loadLists();
+    } catch (e) { showError(e.message); }
   }
 
   async function createList() {
