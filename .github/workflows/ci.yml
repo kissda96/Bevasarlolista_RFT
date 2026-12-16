@@ -28,6 +28,25 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Docker Compose alkalmazás indítása
+        run: docker compose up -d --build
+
+      - name: Alkalmazás elérhetőségének ellenőrzése
+        run: |
+          for i in {1..60}; do
+            if curl --fail http://localhost:8080/; then
+              echo "CartFlow alkalmazás elérhető."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Az alkalmazás nem indult el időben."
+          docker compose logs
+          exit 1
+
+      - name: Playwright Chromium telepítése
+        run: mvn --batch-mode exec:java "-Dexec.classpathScope=test" "-Dexec.mainClass=com.microsoft.playwright.CLI" "-Dexec.args=install --with-deps chromium"
+
       - name: Maven build és tesztek
         run: mvn --batch-mode --no-transfer-progress clean verify
 
@@ -39,6 +58,10 @@ jobs:
           path: target/surefire-reports/
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Docker konténerek leállítása
+        if: always()
+        run: docker compose down --remove-orphans
 
   dependency-review:
     name: Függőségek ellenőrzése
