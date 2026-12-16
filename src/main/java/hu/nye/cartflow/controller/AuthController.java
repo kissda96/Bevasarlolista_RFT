@@ -2,6 +2,7 @@ package hu.nye.cartflow.controller;
 
 import hu.nye.cartflow.model.User;
 import hu.nye.cartflow.repository.UserRepository;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
@@ -29,7 +30,7 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, String> register(@RequestBody AuthRequest req) {
+    public Map<String, String> register(@Valid @RequestBody AuthRequest req) {
         if (userRepository.existsByUsername(req.username().trim())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A felhasználónév már foglalt");
         }

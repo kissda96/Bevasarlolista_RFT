@@ -56,4 +56,14 @@ class ShoppingListServiceTest {
 
         assertThrows(ResponseStatusException.class, () -> service.archiveList(1L, "masik_user"));
     }
+    @Test
+    void deleteList_throwsForbiddenForNonOwner() {
+        User owner = new User("david", "hash");
+        ShoppingList list = new ShoppingList("Hétvégi", owner);
+
+        when(listRepository.findById(1L)).thenReturn(Optional.of(list));
+
+        assertThrows(ResponseStatusException.class, () -> service.deleteList(1L, "masik_user"));
+    }
+
 }
