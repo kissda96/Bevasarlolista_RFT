@@ -105,13 +105,13 @@ jobs:
           cache: maven
 
       - name: CodeQL inicializálása
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: java-kotlin
           build-mode: autobuild
 
       - name: CodeQL elemzés
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
 
 
   trivy:
@@ -137,6 +137,6 @@ jobs:
 
       - name: Trivy eredmények feltöltése a GitHub Security felületére
         if: always() && hashFiles('trivy-results.sarif') != ''
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: trivy-results.sarif
